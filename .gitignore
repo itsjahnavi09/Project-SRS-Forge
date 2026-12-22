@@ -1,0 +1,11 @@
+.DS_Store
+__MACOSX/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.zip
+household_power_consumption*.txt
+srs_forge_state.json
+se report copy.pdf

@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SRS Forge — Smart Requirements Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0b0d0f;
+  --bg2: #111416;
+  --bg3: #181c1f;
+  --card: #1e2226;
+  --card2: #252b30;
+  --border: #2e3438;
+  --border2: #3a4248;
+  --text: #e8ecef;
+  --text2: #9aa3aa;
+  --text3: #6b757e;
+  --accent: #4f9cf9;
+  --accent2: #2d6fd4;
+  --green: #3ecf8e;
+  --green2: #1a9e66;
+  --amber: #f5a623;
+  --red: #f06565;
+  --purple: #a78bfa;
+  --teal: #2dd4bf;
+  --radius: 10px;
+  --radius2: 16px;
+  --shadow: 0 2px 12px rgba(0,0,0,0.4);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* AUTH SCREENS */
+.auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg); position: relative; overflow: hidden; }
+.auth-wrap::before { content: ''; position: absolute; width: 600px; height: 600px; background: radial-gradient(circle, rgba(79,156,249,0.08) 0%, transparent 70%); top: -200px; right: -200px; pointer-events: none; }
+.auth-wrap::after { content: ''; position: absolute; width: 400px; height: 400px; background: radial-gradient(circle, rgba(62,207,142,0.06) 0%, transparent 70%); bottom: -100px; left: -100px; pointer-events: none; }
+.auth-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius2); padding: 48px; width: 440px; position: relative; z-index: 1; }
+.auth-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 32px; }
+.auth-logo-icon { width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent), var(--green)); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.auth-logo span { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--text); }
+.auth-title { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+.auth-sub { color: var(--text2); font-size: 14px; margin-bottom: 32px; }
+.form-group { margin-bottom: 18px; }
+.form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 6px; }
+.form-group input { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 14px; color: var(--text); font-size: 14px; font-family: inherit; outline: none; transition: border-color .2s; }
+.form-group input:focus { border-color: var(--accent); }
+.btn-primary { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: var(--radius); padding: 12px; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; transition: background .2s, transform .1s; }
+.btn-primary:hover { background: var(--accent2); }
+.btn-primary:active { transform: scale(0.98); }
+.auth-switch { text-align: center; margin-top: 20px; font-size: 13px; color: var(--text2); }
+.auth-switch a { color: var(--accent); cursor: pointer; text-decoration: none; }
+.auth-switch a:hover { text-decoration: underline; }
+.auth-error { background: rgba(240,101,101,0.1); border: 1px solid rgba(240,101,101,0.3); color: var(--red); padding: 10px 14px; border-radius: var(--radius); font-size: 13px; margin-bottom: 16px; display: none; }
+
+/* MAIN APP */
+.app { display: none; min-height: 100vh; }
+.sidebar { width: 250px; background: var(--bg2); border-right: 1px solid var(--border); position: fixed; top: 0; left: 0; height: 100vh; display: flex; flex-direction: column; z-index: 100; }
+.sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.sidebar-logo-icon { width: 34px; height: 34px; background: linear-gradient(135deg, var(--accent), var(--green)); border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.sidebar-logo span { font-family: 'DM Serif Display', serif; font-size: 18px; }
+.nav-section { padding: 12px 12px 0; }
+.nav-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text3); padding: 0 8px; margin-bottom: 6px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; color: var(--text2); transition: background .15s, color .15s; margin-bottom: 2px; border: none; background: none; width: 100%; text-align: left; font-family: inherit; }
+.nav-item:hover { background: var(--card); color: var(--text); }
+.nav-item.active { background: rgba(79,156,249,0.12); color: var(--accent); }
+.nav-item svg { flex-shrink: 0; }
+.sidebar-user { margin-top: auto; padding: 16px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.user-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--purple), var(--accent)); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+.user-info { flex: 1; min-width: 0; }
+.user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-email { font-size: 11px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn-logout { background: none; border: none; color: var(--text3); cursor: pointer; padding: 4px; border-radius: 6px; display: flex; }
+.btn-logout:hover { color: var(--red); background: rgba(240,101,101,0.1); }
+
+.main-content { margin-left: 250px; padding: 32px; min-height: 100vh; }
+.page { display: none; }
+.page.active { display: block; }
+.page-header { margin-bottom: 28px; }
+.page-header h1 { font-size: 24px; font-weight: 700; }
+.page-header p { color: var(--text2); font-size: 14px; margin-top: 4px; }
+
+/* DASHBOARD */
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius2); padding: 20px 22px; }
+.stat-card .stat-label { font-size: 12px; color: var(--text3); font-weight: 500; text-transform: uppercase; letter-spacing: .05em; }
+.stat-card .stat-value { font-size: 28px; font-weight: 700; margin: 8px 0 4px; }
+.stat-card .stat-sub { font-size: 12px; color: var(--text2); }
+.stat-card.accent .stat-value { color: var(--accent); }
+.stat-card.green .stat-value { color: var(--green); }
+.stat-card.amber .stat-value { color: var(--amber); }
+.stat-card.purple .stat-value { color: var(--purple); }
+.section-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius2); padding: 24px; margin-bottom: 20px; }
+.section-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.quick-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.quick-action { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; cursor: pointer; transition: border-color .2s, background .2s; text-align: center; }
+.quick-action:hover { border-color: var(--accent); background: rgba(79,156,249,0.05); }
+.quick-action .qa-icon { font-size: 24px; margin-bottom: 8px; }
+.quick-action .qa-label { font-size: 13px; font-weight: 500; }
+.quick-action .qa-desc { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+/* FORMS */
+.requirements-form { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.form-full { grid-column: 1/-1; }
+.form-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius2); padding: 24px; }
+.form-card-title { font-size: 15px; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+label.field-label { display: block; font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 6px; margin-top: 14px; }
+label.field-label:first-child { margin-top: 0; }
+input[type=text], input[type=email], select, textarea { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 13px; color: var(--text); font-size: 14px; font-family: inherit; outline: none; transition: border-color .2s; resize: vertical; }
+input[type=text]:focus, input[type=email]:focus, select:focus, textarea:focus { border-color: var(--accent); }
+select option { background: var(--bg2); }
+.req-list { list-style: none; }
+.req-item { display: flex; align-items: flex-start; gap: 10px; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 13px; }
+.req-item .req-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; white-space: nowrap; flex-shrink: 0; margin-top: 1px; }
+.req-item .req-badge.func { background: rgba(79,156,249,0.15); color: var(--accent); }
+.req-item .req-badge.nonfunc { background: rgba(62,207,142,0.15); color: var(--green); }
+.req-item .req-text { flex: 1; line-height: 1.5; }
+.req-item .req-del { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 16px; padding: 0 4px; line-height: 1; }
+.req-item .req-del:hover { color: var(--red); }
+.add-req-row { display: flex; gap: 8px; margin-top: 10px; }
+.add-req-row input { flex: 1; }
+.add-req-row select { width: 140px; flex-shrink: 0; }
+.btn-add { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); border-radius: 8px; padding: 10px 16px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; white-space: nowrap; transition: background .15s, border-color .15s; }
+.btn-add:hover { background: var(--card2); border-color: var(--accent); color: var(--accent); }
+.action-row { display: flex; gap: 12px; margin-top: 24px; }
+.btn-secondary { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); border-radius: var(--radius); padding: 11px 20px; font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit; transition: background .15s; }
+.btn-secondary:hover { background: var(--card2); }
+.btn-success { background: var(--green2); border: none; color: #fff; border-radius: var(--radius); padding: 11px 20px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; transition: background .15s; }
+.btn-success:hover { background: var(--green); }
+.btn-accent { background: var(--accent2); border: none; color: #fff; border-radius: var(--radius); padding: 11px 20px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; transition: background .15s; }
+.btn-accent:hover { background: var(--accent); }
+.btn-warn { background: rgba(245,166,35,0.15); border: 1px solid rgba(245,166,35,0.3); color: var(--amber); border-radius: var(--radius); padding: 11px 20px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; transition: background .15s; }
+.btn-warn:hover { background: rgba(245,166,35,0.25); }
+
+/* SRS PREVIEW */
+.srs-preview { background: #fff; color: #1a1a1a; border-radius: var(--radius2); padding: 48px; font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.8; max-height: 600px; overflow-y: auto; }
+.srs-preview h1 { font-family: 'DM Serif Display', serif; font-size: 24px; text-align: center; margin-bottom: 4px; color: #111; }
+.srs-preview h2 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; font-weight: 700; margin: 24px 0 8px; color: #222; border-bottom: 2px solid #eee; padding-bottom: 4px; }
+.srs-preview h3 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 600; margin: 14px 0 6px; color: #333; }
+.srs-preview p { margin-bottom: 8px; }
+.srs-preview ul { margin: 8px 0 8px 20px; }
+.srs-preview li { margin-bottom: 4px; }
+.srs-preview .srs-center { text-align: center; color: #555; font-size: 12px; }
+.srs-preview table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+.srs-preview th { background: #f5f5f5; padding: 8px 12px; text-align: left; font-size: 12px; font-weight: 600; border: 1px solid #ddd; }
+.srs-preview td { padding: 7px 12px; border: 1px solid #eee; font-size: 12px; }
+
+/* UML CANVAS */
+.uml-toolbar { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 16px; flex-wrap: wrap; }
+.uml-toolbar-sep { width: 1px; height: 24px; background: var(--border2); margin: 0 4px; }
+.tool-btn { background: var(--bg3); border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; color: var(--text2); font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 5px; transition: background .15s, color .15s, border-color .15s; white-space: nowrap; }
+.tool-btn:hover { background: var(--card2); color: var(--text); }
+.tool-btn.active { background: rgba(79,156,249,0.12); color: var(--accent); border-color: rgba(79,156,249,0.3); }
+.uml-canvas-wrap { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius2); overflow: hidden; position: relative; }
+#umlCanvas { display: block; cursor: crosshair; }
+.canvas-info { position: absolute; bottom: 10px; right: 14px; font-size: 11px; color: var(--text3); pointer-events: none; }
+
+/* DIAGRAMS TAB (static UML templates) */
+.diagram-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.diagram-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius2); overflow: hidden; }
+.diagram-card-header { padding: 16px 20px 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+.diagram-card-header h3 { font-size: 14px; font-weight: 600; }
+.diagram-card-body { padding: 20px; background: var(--bg2); min-height: 300px; display: flex; align-items: center; justify-content: center; }
+
+/* BADGE */
+.badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 5px; font-size: 11px; font-weight: 600; }
+.badge-blue { background: rgba(79,156,249,0.12); color: var(--accent); }
+.badge-green { background: rgba(62,207,142,0.12); color: var(--green); }
+.badge-amber { background: rgba(245,166,35,0.12); color: var(--amber); }
+
+/* TABS */
+.tab-row { display: flex; gap: 4px; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 4px; margin-bottom: 20px; }
+.tab-btn { flex: 1; padding: 9px 12px; border-radius: 7px; border: none; background: none; color: var(--text2); font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; transition: background .15s, color .15s; }
+.tab-btn.active { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* TOAST */
+.toast-wrap { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast { background: var(--card2); border: 1px solid var(--border2); border-radius: 10px; padding: 12px 16px; font-size: 13px; min-width: 220px; max-width: 320px; animation: slideIn .3s ease; pointer-events: auto; display: flex; align-items: center; gap: 8px; }
+.toast.success { border-color: rgba(62,207,142,0.4); }
+.toast.error { border-color: rgba(240,101,101,0.4); }
+@keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* MODAL */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000; display: none; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius2); padding: 28px; width: 500px; max-height: 80vh; overflow-y: auto; }
+.modal h2 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+.modal p { color: var(--text2); font-size: 13px; margin-bottom: 20px; }
+.modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+/* USECASE SVG */
+svg text { font-family: 'Plus Jakarta Sans', sans-serif; }
+</style>
+</head>
+<body>
+
+<!-- AUTH: LOGIN -->
+<div class="auth-wrap" id="loginScreen">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 10L8 5L13 10L8 15L3 10Z" fill="white" opacity=".8"/><path d="M9 10L14 5L19 10L14 15L9 10Z" fill="white"/></svg>
+      </div>
+      <span>SRS Forge</span>
+    </div>
+    <h2 class="auth-title">Welcome back</h2>
+    <p class="auth-sub">Sign in to your workspace</p>
+    <div class="auth-error" id="loginError"></div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="loginEmail" placeholder="you@example.com">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="••••••••">
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Sign In</button>
+    <p class="auth-switch">Don't have an account? <a onclick="showScreen('register')">Create one →</a></p>
+    <p class="auth-switch" style="margin-top:8px;font-size:11px;color:var(--text3)">Demo: demo@srsforge.com / password123</p>
+  </div>
+</div>
+
+<!-- AUTH: REGISTER -->
+<div class="auth-wrap" id="registerScreen" style="display:none">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 10L8 5L13 10L8 15L3 10Z" fill="white" opacity=".8"/><path d="M9 10L14 5L19 10L14 15L9 10Z" fill="white"/></svg>
+      </div>
+      <span>SRS Forge</span>
+    </div>
+    <h2 class="auth-title">Create account</h2>
+    <p class="auth-sub">Set up your SRS workspace in seconds</p>
+    <div class="auth-error" id="regError"></div>
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="regName" placeholder="Your name">
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="regEmail" placeholder="you@example.com">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="regPass" placeholder="Min 8 characters">
+    </div>
+    <div class="form-group">
+      <label>Confirm Password</label>
+      <input type="password" id="regPass2" placeholder="Repeat password">
+    </div>
+    <button class="btn-primary" onclick="doRegister()">Create Account</button>
+    <p class="auth-switch">Already have an account? <a onclick="showScreen('login')">Sign in →</a></p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app" id="appScreen">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M3 10L8 5L13 10L8 15L3 10Z" fill="white" opacity=".8"/><path d="M9 10L14 5L19 10L14 15L9 10Z" fill="white"/></svg>
+      </div>
+      <span>SRS Forge</span>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">Workspace</div>
+      <button class="nav-item active" onclick="goPage('dashboard',this)">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </button>
+      <button class="nav-item" onclick="goPage('requirements',this)">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+        Requirements
+      </button>
+      <button class="nav-item" onclick="goPage('srs',this)">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        SRS Document
+      </button>
+    </div>
+    <div class="nav-section" style="margin-top:12px">
+      <div class="nav-section-label">UML Diagrams</div>
+      <button class="nav-item" onclick="goPage('usecase',this)">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="5"/><circle cx="12" cy="7" r="2"/><path d="M5 14c0 2.5 3.1 4 7 4s7-1.5 7-4"/></svg>
+        Use Case Diagram
+      </button>
+      <button class="nav-item" onclick="goPage('class',this)">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="12"/><rect x="14" y="3" width="7" height="12"/><path d="M6.5 15v3M17.5 15v3M3 18h18"/></svg>
+        Class Diagram
+      </button>
+      <button class="nav-item" onclick="goPage('draw',this)">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        Free Draw Canvas
+      </button>
+    </div>
+    <div class="sidebar-user">
+      <div class="user-avatar" id="sidebarAvatar">U</div>
+      <div class="user-info">
+        <div class="user-name" id="sidebarName">User</div>
+        <div class="user-email" id="sidebarEmail">user@example.com</div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()" title="Logout">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="main-content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <h1>Welcome back, <span id="dashName">User</span> 👋</h1>
+        <p>Your smart SRS & UML workspace — all your requirements, organized.</p>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card accent">
+          <div class="stat-label">Functional</div>
+          <div class="stat-value" id="statFunc">0</div>
+          <div class="stat-sub">requirements</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Non-Functional</div>
+          <div class="stat-value" id="statNon">0</div>
+          <div class="stat-sub">requirements</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-label">Total Actors</div>
+          <div class="stat-value" id="statActors">0</div>
+          <div class="stat-sub">in use case</div>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-label">Classes</div>
+          <div class="stat-value" id="statClasses">0</div>
+          <div class="stat-sub">in class diagram</div>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="section-title">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Quick Actions
+        </div>
+        <div class="quick-actions">
+          <div class="quick-action" onclick="goPage('requirements',document.querySelectorAll('.nav-item')[1])">
+            <div class="qa-icon">📋</div>
+            <div class="qa-label">Add Requirements</div>
+            <div class="qa-desc">Functional & non-functional</div>
+          </div>
+          <div class="quick-action" onclick="goPage('srs',document.querySelectorAll('.nav-item')[2])">
+            <div class="qa-icon">📄</div>
+            <div class="qa-label">Generate SRS</div>
+            <div class="qa-desc">Export PDF or text</div>
+          </div>
+          <div class="quick-action" onclick="goPage('usecase',document.querySelectorAll('.nav-item')[3])">
+            <div class="qa-icon">🔵</div>
+            <div class="qa-label">Use Case Diagram</div>
+            <div class="qa-desc">Auto-generate from actors</div>
+          </div>
+          <div class="quick-action" onclick="goPage('class',document.querySelectorAll('.nav-item')[4])">
+            <div class="qa-icon">🏗️</div>
+            <div class="qa-label">Class Diagram</div>
+            <div class="qa-desc">Define classes & relations</div>
+          </div>
+          <div class="quick-action" onclick="goPage('draw',document.querySelectorAll('.nav-item')[5])">
+            <div class="qa-icon">✏️</div>
+            <div class="qa-label">Free Draw</div>
+            <div class="qa-desc">Custom UML canvas</div>
+          </div>
+          <div class="quick-action" onclick="showHelp()">
+            <div class="qa-icon">💡</div>
+            <div class="qa-label">How It Works</div>
+            <div class="qa-desc">Quick guide & tips</div>
+          </div>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="section-title">📝 Recent Requirements</div>
+        <div id="recentReqs" style="color:var(--text3);font-size:13px">No requirements added yet. <a onclick="goPage('requirements',document.querySelectorAll('.nav-item')[1])" style="color:var(--accent);cursor:pointer">Add some →</a></div>
+      </div>
+    </div>
+
+    <!-- REQUIREMENTS PAGE -->
+    <div class="page" id="page-requirements">
+      <div class="page-header">
+        <h1>Requirements Capture</h1>
+        <p>Define your system details, actors, and requirements below</p>
+      </div>
+      <div class="requirements-form">
+        <div class="form-card form-full">
+          <div class="form-card-title">📌 System Overview</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div>
+              <label class="field-label">System Name</label>
+              <input type="text" id="sysName" placeholder="e.g. Online Complaint Management System">
+            </div>
+            <div>
+              <label class="field-label">Version</label>
+              <input type="text" id="sysVersion" placeholder="e.g. 1.0.0">
+            </div>
+            <div>
+              <label class="field-label">Author / Organization</label>
+              <input type="text" id="sysAuthor" placeholder="e.g. Tech Team, ABC Corp">
+            </div>
+            <div>
+              <label class="field-label">Date</label>
+              <input type="text" id="sysDate" placeholder="e.g. May 2025">
+            </div>
+          </div>
+          <label class="field-label">System Description</label>
+          <textarea id="sysDesc" rows="3" placeholder="Brief description of the system and its purpose..."></textarea>
+          <label class="field-label">System Scope</label>
+          <textarea id="sysScope" rows="2" placeholder="What the system will and won't do..."></textarea>
+        </div>
+
+        <!-- Functional Requirements -->
+        <div class="form-card">
+          <div class="form-card-title" style="color:var(--accent)">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+            Functional Requirements
+          </div>
+          <ul class="req-list" id="funcList"></ul>
+          <div class="add-req-row">
+            <input type="text" id="funcInput" placeholder="e.g. User shall be able to submit complaints">
+            <button class="btn-add" onclick="addReq('func')">+ Add</button>
+          </div>
+        </div>
+
+        <!-- Non-functional Requirements -->
+        <div class="form-card">
+          <div class="form-card-title" style="color:var(--green)">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Non-Functional Requirements
+          </div>
+          <ul class="req-list" id="nonfuncList"></ul>
+          <div class="add-req-row">
+            <input type="text" id="nonfuncInput" placeholder="e.g. System response time &lt; 2 seconds">
+            <select id="nonfuncCat">
+              <option value="Performance">Performance</option>
+              <option value="Security">Security</option>
+              <option value="Reliability">Reliability</option>
+              <option value="Usability">Usability</option>
+              <option value="Scalability">Scalability</option>
+              <option value="Maintainability">Maintainability</option>
+            </select>
+            <button class="btn-add" onclick="addReq('nonfunc')">+ Add</button>
+          </div>
+        </div>
+
+        <!-- Actors -->
+        <div class="form-card">
+          <div class="form-card-title" style="color:var(--purple)">
+            👤 System Actors
+          </div>
+          <ul class="req-list" id="actorList"></ul>
+          <div class="add-req-row">
+            <input type="text" id="actorInput" placeholder="e.g. Complainant, Admin, Manager">
+            <button class="btn-add" onclick="addActor()">+ Add</button>
+          </div>
+        </div>
+
+        <!-- Use Cases -->
+        <div class="form-card">
+          <div class="form-card-title" style="color:var(--teal)">
+            ⚡ Use Cases
+          </div>
+          <ul class="req-list" id="useCaseList"></ul>
+          <div class="add-req-row">
+            <input type="text" id="ucName" placeholder="Use case name" style="flex:.6">
+            <input type="text" id="ucActor" placeholder="Actor" style="flex:.4">
+            <button class="btn-add" onclick="addUseCase()">+ Add</button>
+          </div>
+        </div>
+
+        <!-- Classes -->
+        <div class="form-card form-full">
+          <div class="form-card-title" style="color:var(--amber)">
+            🏗️ System Classes
+          </div>
+          <div id="classList" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px"></div>
+          <div class="add-req-row">
+            <input type="text" id="className" placeholder="Class name e.g. User">
+            <input type="text" id="classAttrs" placeholder="Attributes (comma separated) e.g. id, name, email">
+            <input type="text" id="classMethods" placeholder="Methods (comma separated) e.g. login(), logout()">
+            <button class="btn-add" onclick="addClass()">+ Add Class</button>
+          </div>
+        </div>
+      </div>
+      <div class="action-row">
+        <button class="btn-success" onclick="saveAll(); toast('Requirements saved!','success')">💾 Save All</button>
+        <button class="btn-accent" onclick="goPage('srs',document.querySelectorAll('.nav-item')[2])">📄 Generate SRS →</button>
+      </div>
+    </div>
+
+    <!-- SRS DOCUMENT -->
+    <div class="page" id="page-srs">
+      <div class="page-header">
+        <h1>SRS Document</h1>
+        <p>Auto-generated Software Requirements Specification based on your inputs</p>
+      </div>
+      <div class="action-row" style="margin-bottom:20px">
+        <button class="btn-accent" onclick="generateSRS()">🔄 Regenerate SRS</button>
+        <button class="btn-success" onclick="downloadPDF()">⬇️ Download PDF</button>
+        <button class="btn-secondary" onclick="downloadTXT()">📋 Download TXT</button>
+      </div>
+      <div class="srs-preview" id="srsPreview">
+        <p style="color:#999;text-align:center;margin-top:40px">Click "Regenerate SRS" to generate your document from the requirements you've entered.</p>
+      </div>
+    </div>
+
+    <!-- USE CASE DIAGRAM -->
+    <div class="page" id="page-usecase">
+      <div class="page-header">
+        <h1>Use Case Diagram</h1>
+        <p>Auto-generated from actors and use cases you defined</p>
+      </div>
+      <div class="action-row" style="margin-bottom:20px">
+        <button class="btn-accent" onclick="generateUseCaseDiagram()">🔄 Generate from Requirements</button>
+        <button class="btn-secondary" onclick="downloadSVG('usecaseSvg','usecase-diagram')">⬇️ Download SVG</button>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius2);padding:20px;overflow:auto">
+        <div id="usecaseSvg" style="min-height:300px;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:14px">
+          Add actors & use cases in Requirements, then click Generate.
+        </div>
+      </div>
+    </div>
+
+    <!-- CLASS DIAGRAM -->
+    <div class="page" id="page-class">
+      <div class="page-header">
+        <h1>Class Diagram</h1>
+        <p>Auto-generated class diagram based on system classes you defined</p>
+      </div>
+      <div class="action-row" style="margin-bottom:20px">
+        <button class="btn-accent" onclick="generateClassDiagram()">🔄 Generate from Classes</button>
+        <button class="btn-secondary" onclick="downloadSVG('classSvg','class-diagram')">⬇️ Download SVG</button>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius2);padding:20px;overflow:auto">
+        <div id="classSvg" style="min-height:300px;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:14px">
+          Add classes in Requirements, then click Generate.
+        </div>
+      </div>
+    </div>
+
+    <!-- FREE DRAW CANVAS -->
+    <div class="page" id="page-draw">
+      <div class="page-header">
+        <h1>Free Draw Canvas</h1>
+        <p>Draw custom UML shapes, annotations and diagrams manually</p>
+      </div>
+      <div class="uml-toolbar">
+        <button class="tool-btn active" id="tool-select" onclick="setTool('select',this)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-7 1-3 7z"/></svg> Select
+        </button>
+        <div class="uml-toolbar-sep"></div>
+        <button class="tool-btn" id="tool-actor" onclick="setTool('actor',this)">👤 Actor</button>
+        <button class="tool-btn" id="tool-usecase" onclick="setTool('usecase',this)">⬭ Use Case</button>
+        <button class="tool-btn" id="tool-class" onclick="setTool('class',this)">⬜ Class Box</button>
+        <button class="tool-btn" id="tool-note" onclick="setTool('note',this)">📝 Note</button>
+        <div class="uml-toolbar-sep"></div>
+        <button class="tool-btn" id="tool-arrow" onclick="setTool('arrow',this)">→ Arrow</button>
+        <button class="tool-btn" id="tool-dashed" onclick="setTool('dashed',this)">⇢ Dashed</button>
+        <div class="uml-toolbar-sep"></div>
+        <button class="tool-btn" onclick="clearCanvas()">🗑️ Clear</button>
+        <button class="tool-btn" onclick="downloadSVG('drawCanvas','uml-diagram')">⬇️ Download</button>
+        <div class="uml-toolbar-sep"></div>
+        <label style="font-size:12px;color:var(--text2)">Color:</label>
+        <input type="color" id="colorPicker" value="#4f9cf9" style="width:30px;height:28px;border:1px solid var(--border);border-radius:5px;background:none;cursor:pointer;padding:2px">
+        <label style="font-size:12px;color:var(--text2)">Label:</label>
+        <input type="text" id="labelInput" placeholder="Shape label" style="width:130px;padding:6px 10px;font-size:12px">
+      </div>
+      <div class="uml-canvas-wrap">
+        <canvas id="drawCanvas" width="900" height="550" style="cursor:crosshair"></canvas>
+        <div class="canvas-info" id="canvasInfo">Click to place shape | Drag to move selected</div>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:var(--text3)">
+        💡 Tip: Select a tool → click canvas to place. Select tool to drag/move shapes. Click a shape to select, then Delete key to remove it.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- Help modal -->
+<div class="modal-overlay" id="helpModal">
+  <div class="modal">
+    <h2>💡 How SRS Forge Works</h2>
+    <p>Your smart SRS and UML generator for complaint management systems</p>
+    <div style="font-size:13px;line-height:1.8;color:var(--text)">
+      <strong>1. Add Requirements</strong> — Go to Requirements page and fill in your system name, description, actors, functional & non-functional requirements, use cases and classes.<br><br>
+      <strong>2. Generate SRS</strong> — The SRS Document page auto-generates a structured IEEE-style specification. Download as PDF or TXT.<br><br>
+      <strong>3. Use Case Diagram</strong> — Click "Generate from Requirements" to auto-draw actors and use cases as a proper UML use case diagram with system boundary.<br><br>
+      <strong>4. Class Diagram</strong> — Auto-generates UML class boxes with attributes and methods from the classes you defined.<br><br>
+      <strong>5. Free Draw</strong> — Use the canvas to draw custom UML elements, add arrows, notes and more manually.
+    </div>
+    <div class="modal-btns">
+      <button class="btn-primary" onclick="document.getElementById('helpModal').classList.remove('open')">Got it!</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ====== STATE ======
+let state = {
+  users: { 'demo@srsforge.com': { name: 'Demo User', password: 'password123' } },
+  currentUser: null,
+  sysName: '', sysVersion: '', sysAuthor: '', sysDate: '', sysDesc: '', sysScope: '',
+  funcReqs: [], nonfuncReqs: [], actors: [], useCases: [], classes: []
+};
+
+function loadState() {
+  const saved = localStorage.getItem('srsForgeState');
+  if (saved) {
+    const s = JSON.parse(saved);
+    Object.assign(state, s);
+  }
+}
+function saveState() {
+  localStorage.setItem('srsForgeState', JSON.stringify(state));
+}
+
+// ====== AUTH ======
+function showScreen(name) {
+  document.getElementById('loginScreen').style.display = name==='login' ? 'flex' : 'none';
+  document.getElementById('registerScreen').style.display = name==='register' ? 'flex' : 'none';
+  document.getElementById('appScreen').style.display = name==='app' ? 'flex' : 'none';
+}
+
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const err = document.getElementById('loginError');
+  if (!email || !pass) { showErr(err, 'Please fill in all fields'); return; }
+  const user = state.users[email];
+  if (!user || user.password !== pass) { showErr(err, 'Invalid email or password'); return; }
+  err.style.display = 'none';
+  state.currentUser = { email, name: user.name };
+  saveState();
+  initApp();
+  showScreen('app');
+}
+
+function doRegister() {
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pass = document.getElementById('regPass').value;
+  const pass2 = document.getElementById('regPass2').value;
+  const err = document.getElementById('regError');
+  if (!name || !email || !pass) { showErr(err, 'Please fill in all fields'); return; }
+  if (pass.length < 8) { showErr(err, 'Password must be at least 8 characters'); return; }
+  if (pass !== pass2) { showErr(err, 'Passwords do not match'); return; }
+  if (state.users[email]) { showErr(err, 'Email already registered'); return; }
+  state.users[email] = { name, password: pass };
+  state.currentUser = { email, name };
+  saveState();
+  initApp();
+  showScreen('app');
+}
+
+function doLogout() {
+  state.currentUser = null;
+  saveState();
+  showScreen('login');
+}
+
+function showErr(el, msg) {
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function initApp() {
+  const u = state.currentUser;
+  document.getElementById('sidebarAvatar').textContent = u.name[0].toUpperCase();
+  document.getElementById('sidebarName').textContent = u.name;
+  document.getElementById('sidebarEmail').textContent = u.email;
+  document.getElementById('dashName').textContent = u.name.split(' ')[0];
+  restoreFormData();
+  updateStats();
+  renderAllLists();
+  renderRecentReqs();
+}
+
+// ====== NAVIGATION ======
+function goPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'draw') initCanvas();
+  if (name === 'usecase') generateUseCaseDiagram();
+  if (name === 'class') generateClassDiagram();
+  if (name === 'srs') generateSRS();
+}
+
+function showHelp() {
+  document.getElementById('helpModal').classList.add('open');
+}
+
+// ====== REQUIREMENTS ======
+function addReq(type) {
+  const inp = document.getElementById(type === 'func' ? 'funcInput' : 'nonfuncInput');
+  const val = inp.value.trim();
+  if (!val) return;
+  if (type === 'func') {
+    state.funcReqs.push(val);
+  } else {
+    const cat = document.getElementById('nonfuncCat').value;
+    state.nonfuncReqs.push({ text: val, cat });
+  }
+  inp.value = '';
+  saveAll(); renderAllLists(); updateStats(); renderRecentReqs();
+}
+
+function addActor() {
+  const val = document.getElementById('actorInput').value.trim();
+  if (!val) return;
+  val.split(',').map(v => v.trim()).filter(Boolean).forEach(a => {
+    if (!state.actors.includes(a)) state.actors.push(a);
+  });
+  document.getElementById('actorInput').value = '';
+  saveAll(); renderAllLists(); updateStats();
+}
+
+function addUseCase() {
+  const name = document.getElementById('ucName').value.trim();
+  const actor = document.getElementById('ucActor').value.trim();
+  if (!name) return;
+  state.useCases.push({ name, actor: actor || state.actors[0] || 'User' });
+  document.getElementById('ucName').value = '';
+  document.getElementById('ucActor').value = '';
+  saveAll(); renderAllLists(); updateStats();
+}
+
+function addClass() {
+  const name = document.getElementById('className').value.trim();
+  const attrs = document.getElementById('classAttrs').value.trim();
+  const methods = document.getElementById('classMethods').value.trim();
+  if (!name) return;
+  state.classes.push({ name, attrs: attrs ? attrs.split(',').map(s=>s.trim()) : [], methods: methods ? methods.split(',').map(s=>s.trim()) : [] });
+  document.getElementById('className').value = '';
+  document.getElementById('classAttrs').value = '';
+  document.getElementById('classMethods').value = '';
+  saveAll(); renderAllLists(); updateStats();
+}
+
+function delItem(type, idx) {
+  if (type==='func') state.funcReqs.splice(idx,1);
+  else if (type==='nonfunc') state.nonfuncReqs.splice(idx,1);
+  else if (type==='actor') state.actors.splice(idx,1);
+  else if (type==='uc') state.useCases.splice(idx,1);
+  else if (type==='class') state.classes.splice(idx,1);
+  saveAll(); renderAllLists(); updateStats(); renderRecentReqs();
+}
+
+function renderAllLists() {
+  // Func
+  const fl = document.getElementById('funcList');
+  fl.innerHTML = state.funcReqs.map((r,i) => `
+    <li class="req-item"><span class="req-badge func">FR-${String(i+1).padStart(2,'0')}</span><span class="req-text">${esc(r)}</span><button class="req-del" onclick="delItem('func',${i})">×</button></li>`).join('');
+  // NonFunc
+  const nl = document.getElementById('nonfuncList');
+  nl.innerHTML = state.nonfuncReqs.map((r,i) => `
+    <li class="req-item"><span class="req-badge nonfunc">${r.cat||'NFR'}</span><span class="req-text">${esc(r.text)}</span><button class="req-del" onclick="delItem('nonfunc',${i})">×</button></li>`).join('');
+  // Actors
+  const al = document.getElementById('actorList');
+  al.innerHTML = state.actors.map((a,i) => `
+    <li class="req-item"><span class="req-badge" style="background:rgba(167,139,250,0.12);color:var(--purple)">Actor</span><span class="req-text">${esc(a)}</span><button class="req-del" onclick="delItem('actor',${i})">×</button></li>`).join('');
+  // Use cases
+  const ul = document.getElementById('useCaseList');
+  ul.innerHTML = state.useCases.map((u,i) => `
+    <li class="req-item"><span class="req-badge" style="background:rgba(45,212,191,0.12);color:var(--teal)">UC</span><span class="req-text"><strong>${esc(u.name)}</strong> — ${esc(u.actor)}</span><button class="req-del" onclick="delItem('uc',${i})">×</button></li>`).join('');
+  // Classes
+  const cl = document.getElementById('classList');
+  cl.innerHTML = state.classes.map((c,i) => `
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;font-size:12px;min-width:140px">
+      <div style="background:rgba(245,166,35,0.1);padding:6px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+        <strong>${esc(c.name)}</strong>
+        <button class="req-del" onclick="delItem('class',${i})">×</button>
+      </div>
+      <div style="padding:6px 10px;border-bottom:1px solid var(--border);color:var(--text2)">${c.attrs.map(a=>`<div>${esc(a)}</div>`).join('') || '<div style="color:var(--text3)">no attrs</div>'}</div>
+      <div style="padding:6px 10px;color:var(--teal)">${c.methods.map(m=>`<div>${esc(m)}</div>`).join('') || '<div style="color:var(--text3)">no methods</div>'}</div>
+    </div>`).join('');
+}
+
+function saveAll() {
+  state.sysName = document.getElementById('sysName').value;
+  state.sysVersion = document.getElementById('sysVersion').value;
+  state.sysAuthor = document.getElementById('sysAuthor').value;
+  state.sysDate = document.getElementById('sysDate').value;
+  state.sysDesc = document.getElementById('sysDesc').value;
+  state.sysScope = document.getElementById('sysScope').value;
+  saveState();
+}
+
+function restoreFormData() {
+  document.getElementById('sysName').value = state.sysName || '';
+  document.getElementById('sysVersion').value = state.sysVersion || '';
+  document.getElementById('sysAuthor').value = state.sysAuthor || '';
+  document.getElementById('sysDate').value = state.sysDate || '';
+  document.getElementById('sysDesc').value = state.sysDesc || '';
+  document.getElementById('sysScope').value = state.sysScope || '';
+}
+
+function updateStats() {
+  document.getElementById('statFunc').textContent = state.funcReqs.length;
+  document.getElementById('statNon').textContent = state.nonfuncReqs.length;
+  document.getElementById('statActors').textContent = state.actors.length;
+  document.getElementById('statClasses').textContent = state.classes.length;
+}
+
+function renderRecentReqs() {
+  const el = document.getElementById('recentReqs');
+  const all = [...state.funcReqs.slice(-3).map(r => ({type:'FR', text:r})), ...state.nonfuncReqs.slice(-2).map(r => ({type:r.cat, text:r.text}))];
+  if (!all.length) {
+    el.innerHTML = `No requirements added yet. <a onclick="goPage('requirements',document.querySelectorAll('.nav-item')[1])" style="color:var(--accent);cursor:pointer">Add some →</a>`;
+    return;
+  }
+  el.innerHTML = all.map(r => `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px">
+    <span class="badge badge-blue" style="font-size:10px">${r.type}</span>${esc(r.text)}</div>`).join('');
+}
+
+// ====== SRS GENERATION ======
+function generateSRS() {
+  const name = state.sysName || 'Untitled System';
+  const ver = state.sysVersion || '1.0';
+  const auth = state.sysAuthor || 'N/A';
+  const date = state.sysDate || new Date().toLocaleDateString();
+  const desc = state.sysDesc || 'No description provided.';
+  const scope = state.sysScope || 'Not defined.';
+  const frs = state.funcReqs;
+  const nfrs = state.nonfuncReqs;
+  const actors = state.actors;
+  const ucs = state.useCases;
+  const cls = state.classes;
+
+  let html = `
+    <h1>Software Requirements Specification</h1>
+    <p class="srs-center">${esc(name)}</p>
+    <p class="srs-center" style="margin-top:4px">Version ${esc(ver)} &nbsp;|&nbsp; ${esc(date)} &nbsp;|&nbsp; ${esc(auth)}</p>
+    <hr style="margin:20px 0;border:none;border-top:2px solid #eee">
+
+    <h2>1. Introduction</h2>
+    <h3>1.1 Purpose</h3>
+    <p>This Software Requirements Specification (SRS) document describes the functional and non-functional requirements for the <strong>${esc(name)}</strong>. It serves as the foundation for system design, development, and testing.</p>
+
+    <h3>1.2 System Description</h3>
+    <p>${esc(desc)}</p>
+
+    <h3>1.3 Scope</h3>
+    <p>${esc(scope)}</p>
+
+    <h3>1.4 Definitions & Acronyms</h3>
+    <p>SRS — Software Requirements Specification &nbsp;|&nbsp; FR — Functional Requirement &nbsp;|&nbsp; NFR — Non-Functional Requirement &nbsp;|&nbsp; UML — Unified Modeling Language</p>
+
+    <h2>2. Stakeholders & Actors</h2>
+    <p>The following actors interact with the system:</p>
+    <ul>${actors.length ? actors.map(a => `<li><strong>${esc(a)}</strong></li>`).join('') : '<li>No actors defined.</li>'}</ul>
+
+    <h2>3. Functional Requirements</h2>
+    <p>The following functional requirements define the core capabilities of the system:</p>
+    <table>
+      <tr><th>ID</th><th>Requirement</th><th>Priority</th></tr>
+      ${frs.length ? frs.map((r,i) => `<tr><td>FR-${String(i+1).padStart(2,'0')}</td><td>${esc(r)}</td><td>High</td></tr>`).join('') : '<tr><td colspan="3">No functional requirements defined.</td></tr>'}
+    </table>
+
+    <h2>4. Non-Functional Requirements</h2>
+    <table>
+      <tr><th>ID</th><th>Category</th><th>Requirement</th></tr>
+      ${nfrs.length ? nfrs.map((r,i) => `<tr><td>NFR-${String(i+1).padStart(2,'0')}</td><td>${esc(r.cat)}</td><td>${esc(r.text)}</td></tr>`).join('') : '<tr><td colspan="3">No non-functional requirements defined.</td></tr>'}
+    </table>
+
+    <h2>5. Use Cases</h2>
+    <table>
+      <tr><th>ID</th><th>Use Case</th><th>Actor</th></tr>
+      ${ucs.length ? ucs.map((u,i) => `<tr><td>UC-${String(i+1).padStart(2,'0')}</td><td>${esc(u.name)}</td><td>${esc(u.actor)}</td></tr>`).join('') : '<tr><td colspan="3">No use cases defined.</td></tr>'}
+    </table>
+
+    <h2>6. System Classes</h2>
+    ${cls.length ? cls.map(c => `
+      <h3>${esc(c.name)}</h3>
+      <p><strong>Attributes:</strong> ${c.attrs.length ? c.attrs.map(a=>esc(a)).join(', ') : 'None'}</p>
+      <p><strong>Methods:</strong> ${c.methods.length ? c.methods.map(m=>esc(m)).join(', ') : 'None'}</p>
+    `).join('') : '<p>No classes defined.</p>'}
+
+    <h2>7. External Interfaces</h2>
+    <p>The system shall provide a web-based interface accessible via standard browsers. API interfaces shall follow REST principles. The system shall support integration with email notification services.</p>
+
+    <h2>8. Constraints</h2>
+    <ul>
+      <li>The system shall be implemented as a web-based application.</li>
+      <li>The system shall support modern browsers (Chrome, Firefox, Safari, Edge).</li>
+      <li>Data must be persisted in a relational database.</li>
+    </ul>
+
+    <h2>9. Assumptions & Dependencies</h2>
+    <ul>
+      <li>Users have access to the internet and a modern web browser.</li>
+      <li>Third-party services (email, payment) are assumed to be operational.</li>
+      <li>System data shall be backed up daily.</li>
+    </ul>
+
+    <hr style="margin:20px 0;border:none;border-top:1px solid #eee">
+    <p class="srs-center">Generated by SRS Forge &nbsp;|&nbsp; ${new Date().toLocaleString()}</p>
+  `;
+  document.getElementById('srsPreview').innerHTML = html;
+}
+
+// ====== PDF DOWNLOAD ======
+function downloadPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const name = state.sysName || 'Untitled System';
+  let y = 20;
+  const lh = 7, ml = 20, pw = 170;
+
+  function addTitle(t, size=16) {
+    doc.setFontSize(size); doc.setFont(undefined,'bold');
+    doc.text(t, ml, y); y += size*0.6; doc.setFont(undefined,'normal');
+  }
+  function addText(t, size=10, indent=0) {
+    doc.setFontSize(size);
+    const lines = doc.splitTextToSize(t, pw - indent);
+    lines.forEach(l => { if(y>280){doc.addPage();y=20;} doc.text(l, ml+indent, y); y += lh; });
+  }
+  function addLine() { doc.setDrawColor(200); doc.line(ml, y, ml+pw, y); y += 5; }
+
+  doc.setFillColor(30,34,38); doc.rect(0,0,210,50,'F');
+  doc.setTextColor(255,255,255);
+  addTitle('Software Requirements Specification', 20);
+  doc.setFontSize(12); doc.text(name, ml, y); y+=7;
+  doc.setFontSize(10); doc.text(`Version ${state.sysVersion||'1.0'}  |  ${state.sysDate||new Date().toLocaleDateString()}  |  ${state.sysAuthor||''}`, ml, y); y+=14;
+  doc.setTextColor(30,34,38);
+
+  addTitle('1. Introduction');
+  addText('This SRS describes the requirements for the '+name+'.');
+  addText('Description: '+(state.sysDesc||'N/A'));
+  addText('Scope: '+(state.sysScope||'N/A'));
+  addLine();
+
+  addTitle('2. Actors');
+  state.actors.forEach(a => addText('• ' + a, 10, 4));
+  if (!state.actors.length) addText('No actors defined.');
+  addLine();
+
+  addTitle('3. Functional Requirements');
+  state.funcReqs.forEach((r,i) => addText(`FR-${String(i+1).padStart(2,'0')}  ${r}`, 10, 4));
+  if (!state.funcReqs.length) addText('No functional requirements defined.');
+  addLine();
+
+  addTitle('4. Non-Functional Requirements');
+  state.nonfuncReqs.forEach((r,i) => addText(`NFR-${String(i+1).padStart(2,'0')}  [${r.cat}]  ${r.text}`, 10, 4));
+  if (!state.nonfuncReqs.length) addText('No non-functional requirements defined.');
+  addLine();
+
+  addTitle('5. Use Cases');
+  state.useCases.forEach((u,i) => addText(`UC-${String(i+1).padStart(2,'0')}  ${u.name}  (${u.actor})`, 10, 4));
+  if (!state.useCases.length) addText('No use cases defined.');
+  addLine();
+
+  addTitle('6. Classes');
+  state.classes.forEach(c => {
+    addText(c.name+':', 11, 0); doc.setFont(undefined,'bold');
+    if(c.attrs.length) addText('Attributes: '+c.attrs.join(', '), 10, 8);
+    if(c.methods.length) addText('Methods: '+c.methods.join(', '), 10, 8);
+    doc.setFont(undefined,'normal');
+  });
+  if (!state.classes.length) addText('No classes defined.');
+
+  doc.save(`SRS-${name.replace(/\s+/g,'-')}.pdf`);
+  toast('PDF downloaded!', 'success');
+}
+
+function downloadTXT() {
+  const name = state.sysName || 'Untitled System';
+  let txt = `SOFTWARE REQUIREMENTS SPECIFICATION\n${'='.repeat(50)}\nSystem: ${name}\nVersion: ${state.sysVersion||'1.0'}\nDate: ${state.sysDate||new Date().toLocaleDateString()}\nAuthor: ${state.sysAuthor||'N/A'}\n\n`;
+  txt += `DESCRIPTION\n${'-'.repeat(40)}\n${state.sysDesc||'N/A'}\n\n`;
+  txt += `SCOPE\n${'-'.repeat(40)}\n${state.sysScope||'N/A'}\n\n`;
+  txt += `ACTORS\n${'-'.repeat(40)}\n${state.actors.map(a=>'• '+a).join('\n') || 'None'}\n\n`;
+  txt += `FUNCTIONAL REQUIREMENTS\n${'-'.repeat(40)}\n${state.funcReqs.map((r,i)=>`FR-${String(i+1).padStart(2,'0')}: ${r}`).join('\n') || 'None'}\n\n`;
+  txt += `NON-FUNCTIONAL REQUIREMENTS\n${'-'.repeat(40)}\n${state.nonfuncReqs.map((r,i)=>`NFR-${String(i+1).padStart(2,'0')} [${r.cat}]: ${r.text}`).join('\n') || 'None'}\n\n`;
+  txt += `USE CASES\n${'-'.repeat(40)}\n${state.useCases.map((u,i)=>`UC-${String(i+1).padStart(2,'0')}: ${u.name} (Actor: ${u.actor})`).join('\n') || 'None'}\n\n`;
+  txt += `CLASSES\n${'-'.repeat(40)}\n${state.classes.map(c=>`${c.name}\n  Attributes: ${c.attrs.join(', ')||'None'}\n  Methods: ${c.methods.join(', ')||'None'}`).join('\n\n') || 'None'}\n`;
+  const blob = new Blob([txt], {type:'text/plain'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `SRS-${name.replace(/\s+/g,'-')}.txt`; a.click();
+  toast('TXT downloaded!', 'success');
+}
+
+// ====== USE CASE DIAGRAM ======
+function generateUseCaseDiagram() {
+  const actors = state.actors.length ? state.actors : ['User'];
+  const useCases = state.useCases.length ? state.useCases : [{name:'Submit Complaint', actor:'User'},{name:'View Status', actor:'User'},{name:'Resolve Complaint', actor:'Admin'}];
+  const sysName = state.sysName || 'Online Complaint Management System';
+
+  const ucPerActor = {};
+  useCases.forEach(uc => {
+    const actor = uc.actor || actors[0];
+    if (!ucPerActor[actor]) ucPerActor[actor] = [];
+    ucPerActor[actor].push(uc.name);
+  });
+
+  const allActors = [...new Set([...actors, ...useCases.map(u => u.actor).filter(Boolean)])];
+  const ucList = [...new Set(useCases.map(u => u.name))];
+
+  const W = 820, ucBoxW = 160, ucBoxH = 44, padding = 40;
+  const sysX = 220, sysW = W - sysX - 40;
+  const ucStartY = 70, ucGap = 60;
+  const sysH = Math.max(ucList.length * ucGap + 60, 200);
+  const H = Math.max(allActors.length * 120 + 80, sysH + 80);
+
+  let ucPositions = {};
+  ucList.forEach((uc, i) => {
+    ucPositions[uc] = {
+      x: sysX + (sysW - ucBoxW) / 2,
+      y: ucStartY + i * ucGap + 30
+    };
+  });
+
+  let actorPositions = {};
+  allActors.forEach((a, i) => {
+    actorPositions[a] = { x: 80, y: 100 + i * 110 };
+  });
+
+  // Build arrows
+  let arrows = '';
+  useCases.forEach(uc => {
+    const a = uc.actor || actors[0];
+    const ap = actorPositions[a];
+    const up = ucPositions[uc.name];
+    if (!ap || !up) return;
+    arrows += `<line x1="${ap.x+20}" y1="${ap.y+5}" x2="${up.x}" y2="${up.y+ucBoxH/2}" stroke="#4f9cf9" stroke-width="1.2" stroke-dasharray="0" marker-end="url(#ucArrow)" opacity="0.6"/>`;
+  });
+
+  // Actor SVG (stick figure)
+  function actorSVG(x, y, name) {
+    return `
+      <g>
+        <circle cx="${x+10}" cy="${y-30}" r="12" fill="none" stroke="#a78bfa" stroke-width="2"/>
+        <line x1="${x+10}" y1="${y-18}" x2="${x+10}" y2="${y+10}" stroke="#a78bfa" stroke-width="2"/>
+        <line x1="${x+10}" y1="${y-10}" x2="${x-10}" y2="${y+5}" stroke="#a78bfa" stroke-width="2"/>
+        <line x1="${x+10}" y1="${y-10}" x2="${x+30}" y2="${y+5}" stroke="#a78bfa" stroke-width="2"/>
+        <line x1="${x+10}" y1="${y+10}" x2="${x-5}" y2="${y+35}" stroke="#a78bfa" stroke-width="2"/>
+        <line x1="${x+10}" y1="${y+10}" x2="${x+25}" y2="${y+35}" stroke="#a78bfa" stroke-width="2"/>
+        <text x="${x+10}" y="${y+50}" text-anchor="middle" font-size="13" fill="#c4b5fd" font-weight="500" font-family="Plus Jakarta Sans,sans-serif">${esc(name)}</text>
+      </g>`;
+  }
+
+  let actorsSVG = allActors.map(a => actorSVG(actorPositions[a].x - 10, actorPositions[a].y, a)).join('');
+  let useCasesSVG = ucList.map(uc => {
+    const pos = ucPositions[uc];
+    return `
+      <g>
+        <ellipse cx="${pos.x + ucBoxW/2}" cy="${pos.y + ucBoxH/2}" rx="${ucBoxW/2}" ry="${ucBoxH/2}" fill="rgba(79,156,249,0.08)" stroke="#4f9cf9" stroke-width="1.5"/>
+        <text x="${pos.x + ucBoxW/2}" y="${pos.y + ucBoxH/2 + 4}" text-anchor="middle" font-size="12" fill="#93c5fd" font-family="Plus Jakarta Sans,sans-serif" font-weight="500">${esc(uc)}</text>
+      </g>`;
+  }).join('');
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 ${W} ${H+40}" style="min-height:${H+40}px">
+    <defs>
+      <marker id="ucArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="#4f9cf9" stroke-width="1.5" stroke-linecap="round"/>
+      </marker>
+    </defs>
+    <rect width="${W}" height="${H+40}" fill="#0b0d0f" rx="12"/>
+    <!-- System boundary -->
+    <rect x="${sysX}" y="30" width="${sysW}" height="${sysH}" rx="12" fill="rgba(79,156,249,0.03)" stroke="#2e3438" stroke-width="2" stroke-dasharray="8 4"/>
+    <text x="${sysX + sysW/2}" y="22" text-anchor="middle" font-size="13" fill="#4f9cf9" font-weight="600" font-family="Plus Jakarta Sans,sans-serif">${esc(sysName)}</text>
+    <!-- Arrows -->
+    ${arrows}
+    <!-- Actors -->
+    ${actorsSVG}
+    <!-- Use Cases -->
+    ${useCasesSVG}
+  </svg>`;
+
+  document.getElementById('usecaseSvg').innerHTML = svg;
+}
+
+// ====== CLASS DIAGRAM ======
+function generateClassDiagram() {
+  const classes = state.classes.length ? state.classes : [
+    { name: 'User', attrs: ['id: int', 'name: String', 'email: String'], methods: ['login()', 'register()', 'logout()'] },
+    { name: 'Complaint', attrs: ['id: int', 'title: String', 'status: String', 'date: Date'], methods: ['submit()', 'update()', 'close()'] },
+    { name: 'Admin', attrs: ['id: int', 'role: String'], methods: ['resolve()', 'assign()', 'report()'] }
+  ];
+
+  const boxW = 190, boxHeaderH = 36, rowH = 22;
+  const cols = Math.min(3, classes.length);
+  const gapX = 40, gapY = 60;
+  const W = cols * (boxW + gapX) + gapX;
+
+  function classBox(c, bx, by) {
+    const atH = Math.max(c.attrs.length, 1) * rowH + 10;
+    const mH = Math.max(c.methods.length, 1) * rowH + 10;
+    const totalH = boxHeaderH + atH + mH;
+    let html = `
+      <g>
+        <rect x="${bx}" y="${by}" width="${boxW}" height="${totalH}" rx="8" fill="rgba(30,34,38,0.9)" stroke="#3a4248" stroke-width="1.5"/>
+        <rect x="${bx}" y="${by}" width="${boxW}" height="${boxHeaderH}" rx="8" fill="rgba(79,156,249,0.12)" stroke="none"/>
+        <rect x="${bx}" y="${by+boxHeaderH-4}" width="${boxW}" height="4" fill="rgba(79,156,249,0.12)" stroke="none"/>
+        <text x="${bx+boxW/2}" y="${by+boxHeaderH/2+5}" text-anchor="middle" font-size="14" font-weight="700" fill="#93c5fd" font-family="Plus Jakarta Sans,sans-serif">${esc(c.name)}</text>
+        <line x1="${bx}" y1="${by+boxHeaderH}" x2="${bx+boxW}" y2="${by+boxHeaderH}" stroke="#3a4248" stroke-width="1"/>`;
+    c.attrs.forEach((a, i) => {
+      html += `<text x="${bx+10}" y="${by+boxHeaderH+16+i*rowH}" font-size="11" fill="#9aa3aa" font-family="DM Mono,monospace">- ${esc(a)}</text>`;
+    });
+    const divY = by + boxHeaderH + atH;
+    html += `<line x1="${bx}" y1="${divY}" x2="${bx+boxW}" y2="${divY}" stroke="#3a4248" stroke-width="1"/>`;
+    c.methods.forEach((m, i) => {
+      html += `<text x="${bx+10}" y="${divY+16+i*rowH}" font-size="11" fill="#2dd4bf" font-family="DM Mono,monospace">+ ${esc(m)}</text>`;
+    });
+    html += `</g>`;
+    return { svg: html, h: totalH };
+  }
+
+  let svgParts = '';
+  let boxMeta = [];
+  const startY = 30;
+  classes.forEach((c, i) => {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const bx = gapX + col * (boxW + gapX);
+    const by = startY + row * 220;
+    const { svg, h } = classBox(c, bx, by);
+    svgParts += svg;
+    boxMeta.push({ x: bx, y: by, cx: bx+boxW/2, cy: by, h });
+  });
+
+  // Draw inheritance arrows between first 2 classes if > 1
+  let arrows = '';
+  if (boxMeta.length >= 2) {
+    const a = boxMeta[0], b = boxMeta[1];
+    arrows = `<line x1="${a.cx}" y1="${a.y + a.h}" x2="${b.cx}" y2="${b.y}" stroke="#f5a623" stroke-width="1.5" stroke-dasharray="6 3" marker-end="url(#classArrow)" opacity="0.5"/>`;
+  }
+
+  const rows = Math.ceil(classes.length / cols);
+  const H = rows * 220 + 60;
+  const svgW = Math.max(W, 600);
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 ${svgW} ${H}" style="min-height:${H}px">
+    <defs>
+      <marker id="classArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M1 1L9 5L1 9Z" fill="none" stroke="#f5a623" stroke-width="1.5"/>
+      </marker>
+    </defs>
+    <rect width="${svgW}" height="${H}" fill="#0b0d0f" rx="12"/>
+    ${arrows}
+    ${svgParts}
+    <text x="${svgW/2}" y="${H-10}" text-anchor="middle" font-size="11" fill="#3a4248" font-family="Plus Jakarta Sans,sans-serif">Class Diagram — ${esc(state.sysName||'System')}</text>
+  </svg>`;
+
+  document.getElementById('classSvg').innerHTML = svg;
+}
+
+// ====== FREE DRAW CANVAS ======
+let canvasState = { tool: 'select', shapes: [], selected: null, dragging: false, dragStart: null, drawingArrow: null };
+
+function setTool(t, btn) {
+  canvasState.tool = t;
+  document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const cv = document.getElementById('drawCanvas');
+  cv.style.cursor = t === 'select' ? 'default' : 'crosshair';
+}
+
+function initCanvas() {
+  const cv = document.getElementById('drawCanvas');
+  if (cv._initialized) return;
+  cv._initialized = true;
+  cv.addEventListener('click', onCanvasClick);
+  cv.addEventListener('mousedown', onCanvasDown);
+  cv.addEventListener('mousemove', onCanvasMove);
+  cv.addEventListener('mouseup', onCanvasUp);
+  window.addEventListener('keydown', e => { if (e.key === 'Delete' && canvasState.selected !== null) { canvasState.shapes.splice(canvasState.selected, 1); canvasState.selected = null; redrawCanvas(); }});
+  redrawCanvas();
+}
+
+function onCanvasDown(e) {
+  const {x, y} = getPos(e);
+  if (canvasState.tool === 'select') {
+    const idx = hitTest(x, y);
+    canvasState.selected = idx;
+    if (idx !== null) { canvasState.dragging = true; canvasState.dragStart = {x, y, ox: canvasState.shapes[idx].x, oy: canvasState.shapes[idx].y}; }
+    redrawCanvas();
+  } else if (canvasState.tool === 'arrow' || canvasState.tool === 'dashed') {
+    canvasState.drawingArrow = {x1:x, y1:y, x2:x, y2:y};
+  }
+}
+
+function onCanvasMove(e) {
+  const {x, y} = getPos(e);
+  if (canvasState.dragging && canvasState.selected !== null) {
+    const s = canvasState.shapes[canvasState.selected];
+    s.x = canvasState.dragStart.ox + x - canvasState.dragStart.x;
+    s.y = canvasState.dragStart.oy + y - canvasState.dragStart.y;
+    redrawCanvas();
+  }
+  if (canvasState.drawingArrow) {
+    canvasState.drawingArrow.x2 = x; canvasState.drawingArrow.y2 = y;
+    redrawCanvas();
+    const da = canvasState.drawingArrow;
+    const cv = document.getElementById('drawCanvas');
+    const ctx = cv.getContext('2d');
+    drawArrow(ctx, da.x1, da.y1, da.x2, da.y2, canvasState.tool === 'dashed');
+  }
+}
+
+function onCanvasUp(e) {
+  canvasState.dragging = false;
+  if (canvasState.drawingArrow) {
+    const {x, y} = getPos(e);
+    const da = canvasState.drawingArrow;
+    canvasState.shapes.push({ type: canvasState.tool, x1: da.x1, y1: da.y1, x2: x, y2: y, x: da.x1, y: da.y1, color: document.getElementById('colorPicker').value });
+    canvasState.drawingArrow = null;
+    redrawCanvas();
+  }
+}
+
+function onCanvasClick(e) {
+  const {x, y} = getPos(e);
+  const tool = canvasState.tool;
+  if (tool === 'select' || tool === 'arrow' || tool === 'dashed') return;
+  const label = document.getElementById('labelInput').value || tool;
+  const color = document.getElementById('colorPicker').value;
+  canvasState.shapes.push({ type: tool, x: x-70, y: y-30, label, color });
+  redrawCanvas();
+}
+
+function getPos(e) {
+  const r = e.target.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+function hitTest(x, y) {
+  for (let i = canvasState.shapes.length-1; i >= 0; i--) {
+    const s = canvasState.shapes[i];
+    if (!s.x && !s.y) continue;
+    const w = s.type==='class'?160:s.type==='actor'?50:140, h = s.type==='class'?100:s.type==='actor'?80:44;
+    if (x >= s.x && x <= s.x+w && y >= s.y && y <= s.y+h) return i;
+  }
+  return null;
+}
+
+function redrawCanvas() {
+  const cv = document.getElementById('drawCanvas');
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  // Grid
+  ctx.strokeStyle = 'rgba(46,52,56,0.5)'; ctx.lineWidth = 1;
+  for (let gx = 0; gx < cv.width; gx += 30) { ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,cv.height); ctx.stroke(); }
+  for (let gy = 0; gy < cv.height; gy += 30) { ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(cv.width,gy); ctx.stroke(); }
+
+  canvasState.shapes.forEach((s, i) => {
+    const sel = i === canvasState.selected;
+    ctx.save();
+    if (s.type === 'actor') drawActor(ctx, s, sel);
+    else if (s.type === 'usecase') drawEllipse(ctx, s, sel);
+    else if (s.type === 'class') drawClassBox(ctx, s, sel);
+    else if (s.type === 'note') drawNote(ctx, s, sel);
+    else if (s.type === 'arrow' || s.type === 'dashed') drawArrow(ctx, s.x1, s.y1, s.x2, s.y2, s.type==='dashed', s.color);
+    ctx.restore();
+  });
+}
+
+function drawActor(ctx, s, sel) {
+  const x = s.x+25, y = s.y+10;
+  ctx.strokeStyle = sel ? '#fff' : s.color; ctx.lineWidth = 2; ctx.fillStyle = 'transparent';
+  ctx.beginPath(); ctx.arc(x, y+10, 12, 0, Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y+22); ctx.lineTo(x, y+50); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x-15, y+30); ctx.lineTo(x+15, y+30); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y+50); ctx.lineTo(x-12, y+70); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y+50); ctx.lineTo(x+12, y+70); ctx.stroke();
+  ctx.fillStyle = s.color; ctx.font = '12px Plus Jakarta Sans,sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(s.label, x, s.y+88);
+}
+
+function drawEllipse(ctx, s, sel) {
+  const cx = s.x+70, cy = s.y+22;
+  ctx.fillStyle = 'rgba(79,156,249,0.07)'; ctx.strokeStyle = sel ? '#fff' : s.color; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.ellipse(cx, cy, 70, 22, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = s.color; ctx.font = '12px Plus Jakarta Sans,sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(s.label, cx, cy+5);
+}
+
+function drawClassBox(ctx, s, sel) {
+  ctx.fillStyle = '#1e2226'; ctx.strokeStyle = sel ? '#fff' : s.color; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(s.x, s.y, 160, 100, 8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(79,156,249,0.12)';
+  ctx.beginPath(); ctx.roundRect(s.x, s.y, 160, 32, [8,8,0,0]); ctx.fill();
+  ctx.strokeStyle = s.color; ctx.lineWidth = 0.5;
+  ctx.beginPath(); ctx.moveTo(s.x, s.y+32); ctx.lineTo(s.x+160, s.y+32); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(s.x, s.y+66); ctx.lineTo(s.x+160, s.y+66); ctx.stroke();
+  ctx.fillStyle = '#93c5fd'; ctx.font = 'bold 13px Plus Jakarta Sans,sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(s.label, s.x+80, s.y+20);
+  ctx.fillStyle = '#9aa3aa'; ctx.font = '11px DM Mono,monospace'; ctx.textAlign = 'left';
+  ctx.fillText('- attribute: type', s.x+8, s.y+50);
+  ctx.fillStyle = '#2dd4bf';
+  ctx.fillText('+ method()', s.x+8, s.y+83);
+}
+
+function drawNote(ctx, s, sel) {
+  ctx.fillStyle = 'rgba(245,166,35,0.08)'; ctx.strokeStyle = sel ? '#fff' : s.color; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(s.x, s.y, 140, 60, 4); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = s.color; ctx.font = '11px Plus Jakarta Sans,sans-serif'; ctx.textAlign = 'center';
+  const lines = s.label.split(' ');
+  let ly = s.y+22;
+  let line = '';
+  lines.forEach(w => {
+    if ((line+' '+w).trim().length > 18) { ctx.fillText(line.trim(), s.x+70, ly); ly+=14; line=w; }
+    else line = (line+' '+w).trim();
+  });
+  ctx.fillText(line.trim(), s.x+70, ly);
+}
+
+function drawArrow(ctx, x1, y1, x2, y2, dashed=false, color='#4f9cf9') {
+  ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+  if (dashed) ctx.setLineDash([6,4]); else ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  ctx.setLineDash([]);
+  const angle = Math.atan2(y2-y1, x2-x1);
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - 12*Math.cos(angle-0.4), y2 - 12*Math.sin(angle-0.4));
+  ctx.lineTo(x2 - 12*Math.cos(angle+0.4), y2 - 12*Math.sin(angle+0.4));
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+
+function clearCanvas() {
+  canvasState.shapes = []; canvasState.selected = null;
+  redrawCanvas();
+}
+
+function downloadSVG(containerId, filename) {
+  const el = document.getElementById(containerId);
+  const svgEl = el.querySelector ? el.querySelector('svg') : null;
+  if (!svgEl && containerId !== 'drawCanvas') { toast('Generate the diagram first!', 'error'); return; }
+
+  if (containerId === 'drawCanvas') {
+    const cv = document.getElementById('drawCanvas');
+    const link = document.createElement('a');
+    link.download = filename+'.png';
+    link.href = cv.toDataURL();
+    link.click();
+    toast('Canvas downloaded as PNG!', 'success');
+    return;
+  }
+
+  const data = new XMLSerializer().serializeToString(svgEl);
+  const blob = new Blob([data], {type:'image/svg+xml'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename+'.svg'; a.click();
+  toast('SVG downloaded!', 'success');
+}
+
+// ====== TOAST ======
+function toast(msg, type='success') {
+  const w = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.innerHTML = `<span>${type==='success'?'✓':'✕'}</span> ${msg}`;
+  w.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateY(10px)'; t.style.transition='.3s'; setTimeout(()=>t.remove(), 300); }, 2500);
+}
+
+// ====== UTILS ======
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ====== INIT ======
+loadState();
+if (state.currentUser) {
+  initApp();
+  showScreen('app');
+  document.getElementById('appScreen').style.display = 'flex';
+} else {
+  showScreen('login');
+}
+
+// Pre-fill demo data for new users
+document.getElementById('loginEmail').addEventListener('focus', function() {
+  if (!this.value) this.value = 'demo@srsforge.com';
+});
+document.getElementById('loginPass').addEventListener('focus', function() {
+  if (!this.value) this.value = 'password123';
+});
+</script>
+</body>
+</html>
